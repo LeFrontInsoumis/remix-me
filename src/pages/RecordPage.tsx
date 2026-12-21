@@ -76,7 +76,12 @@ export default function RecordPage() {
           <KaraokeText words={WORDS} current={index} />
 
           <div className="record-controls">
-            <div className="level-shell"><LevelBars levels={levels} /></div>
+            <div className={`studio-status ${isRecording ? 'is-live' : ''}`} aria-live="polite">
+              <span className="studio-status-dot" />
+              <span>{isRecording ? 'SIGNAL EN DIRECT' : busy ? 'INITIALISATION DU MICRO' : 'STUDIO EN ATTENTE'}</span>
+              <strong>{isRecording ? `${Math.round(levels.reduce((sum, level) => sum + level, 0) / Math.max(1, levels.length) * 100)}%` : 'READY'}</strong>
+            </div>
+            <div className={`level-shell ${isRecording ? 'is-active' : ''}`}><LevelBars levels={levels} /></div>
             <Microphone recording={isRecording} onToggle={handleToggle} />
             <p className={`record-hint ${isRecording ? 'is-live' : ''}`} aria-live="polite">{hint}</p>
             <span className="privacy-note"><span>◇</span> Ton audio reste dans cette session. Aucun envoi automatique.</span>
