@@ -1,93 +1,51 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Link } from 'react-router-dom';
-import Waveform from '../components/Waveform';
-import { MOCK_SONG } from '../data/mockData';
 
-const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+interface ResultState {
+  audioUrl?: string;
+}
 
 export default function ResultPage() {
-  const [playing, setPlaying] = useState(false);
-  const [elapsed, setElapsed] = useState(0);
-  const [toast, setToast] = useState<string | null>(null);
-
-  // Forme d'onde fictive, générée une seule fois
-  const bars = useMemo(
-    () =>
-      Array.from({ length: 72 }, (_, i) =>
-        Math.min(1, 0.25 + Math.abs(Math.sin(i * 0.4)) * 0.45 + Math.random() * 0.3)
-      ),
-    []
-  );
-
-  // Avance le temps quand la lecture est active
-  useEffect(() => {
-    if (!playing) return;
-    const id = setInterval(() => {
-      setElapsed((e) => {
-        if (e + 1 >= MOCK_SONG.duration) {
-          setPlaying(false);
-          return 0;
-        }
-        return e + 1;
-      });
-    }, 1000);
-    return () => clearInterval(id);
-  }, [playing]);
-
-  useEffect(() => {
-    if (!toast) return;
-    const id = setTimeout(() => setToast(null), 2500);
-    return () => clearTimeout(id);
-  }, [toast]);
+  const location = useLocation();
+  const audioUrl = (location.state as ResultState | null)?.audioUrl;
 
   return (
-    <section className="result">
+    <section className="result-page">
+      <div className="page-kicker"><span /> YOUR FIRST TAKE</div>
       <div className="page-head">
-        <h1>Ta chanson est prête</h1>
-        <p>Version fictive, générée sans backend.</p>
+        <h1>Le son, c’est toi<span>.</span></h1>
+        <p>Ton enregistrement est prêt à être réécouté.</p>
       </div>
 
-      <article className="player">
-        <div className={`cover ${playing ? 'spinning' : ''}`} aria-hidden />
-
-        <div className="song-title">
-          <h2>{MOCK_SONG.title}</h2>
-          <p>{MOCK_SONG.artist}</p>
-        </div>
-
-        <Waveform bars={bars} progress={elapsed / MOCK_SONG.duration} />
-
-        <div className="time">
-          <span>{fmt(elapsed)}</span>
-          <span>{fmt(MOCK_SONG.duration)}</span>
-        </div>
-
-        <div className="player-controls">
-          <button
-            className="btn play"
-            onClick={() => setPlaying((p) => !p)}
-            aria-label={playing ? 'Pause' : 'Lecture'}
-          >
-            {playing ? '❚❚' : '▶'}
-          </button>
-          <button
-            className="btn"
-            onClick={() => setToast('Téléchargement simulé (pas encore de backend)')}
-          >
-            ⤓ Télécharger
-          </button>
-        </div>
-      </article>
-
-      <Link to="/enregistrer" className="back">
-        ← Recommencer un enregistrement
-      </Link>
-
-      {toast && (
-        <div className="toast" role="status">
-          {toast}
+      {audioUrl ? (
+        <article className="result-card">
+          <div className="result-art" aria-hidden="true">
+            <div className="result-art-ring ring-a" />
+            <div className="result-art-ring ring-b" />
+            <div className="result-art-center">r<span>.</span></div>
+            <span className="result-art-caption">VOICE NOTE · 001</span>
+          </div>
+          <div className="result-meta">
+            <span className="result-label">TON ENREGISTREMENT</span>
+            <h2>Premier take</h2>
+            <p>Une prise. Une voix. Le début de quelque chose.</p>
+          </div>
+          <audio className="result-audio" controls src={audioUrl} />
+          <div className="result-actions">
+            <a className="btn btn-primary" href={audioUrl} download="remix-me-mon-take.webm">Télécharger mon audio <span>↓</span></a>
+            <Link to="/enregistrer" className="btn btn-quiet">Enregistrer à nouveau ↗</Link>
+          </div>
+          <p className="result-disclaimer">Pour le moment, remix me enregistre et restitue ta voix. La transformation automatique en chanson arrivera dans une prochaine version.</p>
+        </article>
+      ) : (
+        <div className="empty-result">
+          <div className="empty-mark">♫</div>
+          <h2>Ton prochain son commence ici.</h2>
+          <p>Il n’y a pas encore d’enregistrement à écouter. Passe par le studio pour créer ton premier take.</p>
+          <Link to="/enregistrer" className="btn btn-primary">Ouvrir le studio <span>↗</span></Link>
         </div>
       )}
+      <Link to="/" className="back-link">← Retour à l’accueil</Link>
     </section>
   );
 }
