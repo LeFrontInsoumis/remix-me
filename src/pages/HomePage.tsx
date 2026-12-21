@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import type { CSSProperties } from 'react';
 
 const FEATURES = [
   { id: '01 / CAPTURE', title: 'Pose ta voix', text: 'Lis quelques lignes et enregistre ta voix directement depuis ton navigateur.', mark: '◉' },
@@ -20,7 +21,7 @@ export default function HomePage() {
           <div className="sound-core">
             <span className="core-dot" />
             <div className="hero-eq">
-              {BARS.map((height, i) => <i key={i} style={{ '--h': `${height}%`, '--i': i } as React.CSSProperties} />)}
+              {BARS.map((height, i) => <i key={i} style={{ '--h': `${height}%`, '--i': i } as CSSProperties} />)}
             </div>
           </div>
           <span className="art-label label-left">VOICE INPUT <b>● LIVE</b></span>
