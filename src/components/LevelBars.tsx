@@ -1,27 +1,10 @@
-import { useEffect, useState } from 'react';
-
-const COUNT = 14;
-const IDLE = 0.15;
-
-// Animation de niveau sonore factice
-export default function LevelBars({ active }: { active: boolean }) {
-  const [levels, setLevels] = useState<number[]>(Array(COUNT).fill(IDLE));
-
-  useEffect(() => {
-    if (!active) {
-      setLevels(Array(COUNT).fill(IDLE));
-      return;
-    }
-    const id = setInterval(() => {
-      setLevels(Array.from({ length: COUNT }, () => IDLE + Math.random() * (1 - IDLE)));
-    }, 110);
-    return () => clearInterval(id);
-  }, [active]);
+export default function LevelBars({ levels }: { levels: number[] }) {
+  const values = levels.length ? levels : Array(14).fill(0.15);
 
   return (
     <div className="level-bars" aria-hidden>
-      {levels.map((l, i) => (
-        <span key={i} style={{ transform: `scaleY(${l})` }} />
+      {values.map((level, index) => (
+        <span key={index} style={{ transform: `scaleY(${Math.max(0.08, level)})` }} />
       ))}
     </div>
   );
