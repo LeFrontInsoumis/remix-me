@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import KaraokeText from '../components/KaraokeText';
 import LevelBars from '../components/LevelBars';
 import Microphone from '../components/Microphone';
@@ -7,25 +7,22 @@ import { MOCK_TEXT } from '../data/mockData';
 import { useAudioRecorder } from '../hooks/useAudioRecorder';
 
 const WORDS = MOCK_TEXT.split(/\s+/).filter(Boolean);
-const WORD_INTERVAL = 450; // ms entre deux mots (défilement artificiel)
+const WORD_INTERVAL = 650;
 
 export default function RecordPage() {
-  const { status, error, levels, audioUrl, isRecording, start, stop, reset } =
-    useAudioRecorder();
+  const { status, error, levels, audioUrl, isRecording, start, stop, reset } = useAudioRecorder();
   const [index, setIndex] = useState(0);
-
+  const navigate = useNavigate();
   const busy = status === 'requesting';
 
-  // Défilement artificiel du texte pendant l'enregistrement.
-  // Quand le texte est fini, on arrête l'enregistrement.
   useEffect(() => {
     if (!isRecording) return;
     if (index >= WORDS.length) {
       stop();
       return;
     }
-    const t = setTimeout(() => setIndex((i) => i + 1), WORD_INTERVAL);
-    return () => clearTimeout(t);
+    const timer = window.setTimeout(() => setIndex((value) => value + 1), WORD_INTERVAL);
+    return () => window.clearTimeout(timer);
   }, [isRecording, index, stop]);
 
   const handleToggle = () => {
@@ -44,55 +41,73 @@ export default function RecordPage() {
   };
 
   const progress = Math.round((index / WORDS.length) * 100);
-
   const hint = busy
-    ? 'Autorisation du micro…'
+    ? 'Connexion au micro…'
     : isRecording
-      ? 'Enregistrement en cours… lis le texte à voix haute'
+      ? 'C’est à toi. Lis à ton rythme.'
       : status === 'stopped'
-        ? 'Enregistrement terminé. Réécoute-le ci-dessous.'
-        : 'Appuie sur le micro pour commencer';
+        ? 'Ton take est enregistré. Tu peux le réécouter.'
+        : 'Autorise ton micro, puis lance ton premier take.';
 
   return (
-    <section>
+    <section className="record-page">
+      <div className="page-kicker"><span /> THE RECORDING ROOM</div>
       <div className="page-head">
-        <h1>Enregistrement</h1>
-        <p>Lis le texte à voix haute. Le karaoké suit ta lecture.</p>
+        <h1>Donne de la voix<span>.</span></h1>
+        <p>Pas besoin d’être chanteur·se. Juste d’être toi.</p>
       </div>
 
-      {error && (
-        <div className="alert" role="alert">
-          <strong>Micro indisponible</strong>
-          <p>{error}</p>
+      <div className="record-layout">
+        <div className="record-main">
+          {error && (
+            <div className="alert" role="alert">
+              <strong>On n’a pas accès à ton micro</strong>
+              <p>{error}</p>
+            </div>
+          )}
+
+          <div className="prompt-topline">
+            <span>TON TEXTE</span>
+            <span>{index}/{WORDS.length} MOTS</span>
+          </div>
+          <div className="progress" role="progressbar" aria-label="Progression de lecture" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
+            <div style={{ width: `${progress}%` }} />
+          </div>
+          <KaraokeText words={WORDS} current={index} />
+
+          <div className="record-controls">
+            <div className="level-shell"><LevelBars levels={levels} /></div>
+            <Microphone recording={isRecording} onToggle={handleToggle} />
+            <p className={`record-hint ${isRecording ? 'is-live' : ''}`} aria-live="polite">{hint}</p>
+            <span className="privacy-note"><span>◇</span> Ton audio reste dans cette session. Aucun envoi automatique.</span>
+          </div>
         </div>
-      )}
 
-      <div className="progress" role="progressbar" aria-valuenow={progress}>
-        <div style={{ width: `${progress}%` }} />
-      </div>
-
-      <KaraokeText words={WORDS} current={index} />
-
-      <div className="record-controls">
-        <LevelBars levels={levels} />
-        <Microphone recording={isRecording} onToggle={handleToggle} />
-        <p className="hint">{hint}</p>
+        <aside className="record-aside">
+          <div className="aside-index">01 <span>—</span> CAPTURE</div>
+          <h2>Un bon take commence par un vrai moment.</h2>
+          <p>Installe-toi tranquillement, rapproche-toi du micro et lis naturellement. Tu peux recommencer autant de fois que tu veux.</p>
+          <div className="aside-rule" />
+          <div className="aside-tip"><span>✳</span><p><strong>Petit conseil</strong> : parle clairement, sans chercher à jouer un rôle. Le naturel sonne toujours juste.</p></div>
+        </aside>
       </div>
 
       {audioUrl && (
         <div className="playback">
-          <p className="playback-title">Ton enregistrement</p>
+          <div className="playback-heading">
+            <span className="playback-icon">♫</span>
+            <div><p className="playback-title">Ton take est dans la boîte.</p><span>Écoute-le avant de continuer.</span></div>
+          </div>
           <audio controls src={audioUrl} preload="metadata" />
           <div className="playback-actions">
-            <button className="btn" onClick={handleReset}>
-              ↺ Recommencer
+            <button className="btn btn-quiet" onClick={handleReset}>↺ Refaire un take</button>
+            <button className="btn btn-primary" onClick={() => navigate('/resultat', { state: { audioUrl } })}>
+              Voir mon enregistrement <span>↗</span>
             </button>
-            <Link to="/resultat" className="btn btn-primary">
-              Voir le résultat (démo)
-            </Link>
           </div>
         </div>
       )}
+      <Link to="/" className="back-link">← Retour à l’accueil</Link>
     </section>
   );
 }
